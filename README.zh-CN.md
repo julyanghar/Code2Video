@@ -46,6 +46,7 @@
   - [2. 配置 LLM API 密钥](#2-配置-llm-api-密钥)
   - [3. 运行智能体](#3-运行智能体)
   - [4. 项目结构](#4-项目结构)
+- [🤖 Claude 版（不用 API key）](#-claude-版不用-api-key)
 - [📊 评测 -- MMMC](#-评测----mmmc)
 - [🙏 致谢](#-致谢)
 - [📌 引用](#-引用)
@@ -86,6 +87,8 @@ pip install -r requirements.txt
 ### 2. 配置 LLM API 密钥
 
 请在 `api_config.json` 文件中填入您的 **API key**。
+
+> 不想配置 API key？可以用 [Claude 版](#-claude-版不用-api-key)。
 
 * **LLM API**:
   * 运行 Planner 和 Coder 所需。
@@ -158,6 +161,43 @@ src/
 │   └── TEST-LIST/   # 示例：多主题生成结果
 │   └── TEST-single/ # 示例：单主题生成结果
 ```
+
+---
+
+## 🤖 Claude 版（不用 API key）
+
+原版的每一步都调用外部模型，所以要配置 LLM、Gemini 和 IconFinder 的 key。[`claude/`](claude/) 目录里的 Claude 版是一个 [Claude Code](https://claude.com/claude-code) skill：流程、版式和 prompt 与原版相同，只是由 Claude Code 在会话里自己读 prompt、自己作答，因此不需要任何 API key。
+
+| 步骤 | 原版 | Claude 版 |
+|---|---|---|
+| Planner：大纲、分镜 | LLM API | Claude Code 作答；prompt 由原版 `prompts/` 里的函数生成，与原版逐字相同 |
+| Coder：每节 Manim 代码，报错就修 | LLM API | Claude Code 写代码，本地 manim 渲染，Claude Code 读 traceback 修 |
+| Critic：检查布局 | 把整段视频发给 Gemini | 每秒抽一帧、叠上 A1–F6 网格拼成图，Claude Code 看图 |
+| 图标 | IconFinder（要 key） | Iconify（不要 key） |
+
+**环境**
+
+* Claude Code。
+* Manim Community 和 ffmpeg（原版要求 Manim v0.19.0；Claude 版在 v0.22.1 上测过）。
+* 公式（`MathTex`）需要 LaTeX，以及 `preview`、`babel-english` 两个宏包和 `dvisvgm` 程序；用 TinyTeX 的话：`tlmgr install preview babel-english dvisvgm`。
+* 讲解文字用中文时，系统里需要有中文字体（如 Noto Sans CJK SC）。
+
+**安装**：把 `claude/` 目录软链进 Claude Code 的 skills 目录。
+
+```bash
+git clone https://github.com/julyanghar/Code2Video.git
+ln -s "$(pwd)/Code2Video/claude" ~/.claude/skills/code2video-claude
+```
+
+**使用**：在 Claude Code 里输入 `/code2video-claude Linear transformations and matrices`，或者直接说"做一个线性变换与矩阵的教学视频"。Claude Code 会按 [SKILL.md](claude/SKILL.md) 的流程一步步做，不需要大模型的步骤（打印 prompt、渲染、抽帧、拼接）交给 [c2v.py](claude/c2v.py)。每个主题的产物放在 `src/CASES/claude/<序号>-<英文名>/`，包括 outline.json、storyboard.json、每节代码、每轮 Critic 反馈和成片。成片默认 480p15（与原版相同），也可以另外渲染 1080p。
+
+例如 "Linear transformations and matrices" 配中文讲解，生成了 7 节，成片 164 秒；7 节并行渲染，480p 约 12 秒，1080p 约 39 秒。
+
+**和原版的差别**
+
+* Critic 看的是抽帧拼图，不是整段视频，两帧之间一闪而过的问题可能漏掉。
+* 原版 Critic 的修改建议只有"某一行改用新的网格位置"这一种会被自动应用；Claude 版会把每条建议都落实。
+* 不包含论文的评测部分：`src/eval_TQ.py`、`src/eval_AES.py` 仍需要 VLM API。
 
 ---
 

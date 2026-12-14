@@ -183,6 +183,7 @@ https://github.com/user-attachments/assets/d906423f-734a-41c9-b102-b113ad3b3c25
   - [2. Configure LLM API Keys](#2-configure-llm-api-keys)
   - [3. Run Agents](#3-run-agents)
   - [4. Project Organization](#4-project-organization)
+- [🤖 Claude Version (No API Key)](#-claude-version-no-api-key)
 - [📊 Evaluation: MMMC](#-evaluation----mmmc)
 - [🙏 Acknowledgements](#-acknowledgements)
 - [📌 Citation](#-citation)
@@ -224,6 +225,8 @@ Here is the [official installation guide](https://docs.manim.community/en/stable
 ### 2. Configure LLM API Keys
 
 Fill in your **API credentials** in `api_config.json`.
+
+> Don't want to set up API keys? Use the [Claude version](#-claude-version-no-api-key).
 
 * **LLM API**: 
   * Required for Planner & Coder.
@@ -298,6 +301,44 @@ src/
 │   └── TEST-LIST/      # example multi-topic generation results
 │   └── TEST-single/    # example single-topic generation results
 ```
+
+
+---
+
+## 🤖 Claude Version (No API Key)
+
+The original pipeline calls an external model at every step, so it needs LLM, Gemini and IconFinder keys. The Claude version in [`claude/`](claude/) is a [Claude Code](https://claude.com/claude-code) skill: it keeps the same workflow, layout and prompts, but Claude Code reads each prompt and answers it within the session, so no API key is needed.
+
+| Step | Original | Claude version |
+|---|---|---|
+| Planner: outline, storyboard | LLM API | Claude Code answers; prompts come from the original `prompts/` functions, word for word |
+| Coder: Manim code per section, fix on error | LLM API | Claude Code writes the code, renders it with local manim, reads the traceback and fixes it |
+| Critic: layout check | Whole video sent to Gemini | One frame per second with the A1–F6 grid overlaid, tiled into sheets that Claude Code looks at |
+| Icons | IconFinder (key required) | Iconify (no key) |
+
+**Requirements**
+
+* Claude Code.
+* Manim Community and ffmpeg (the original targets Manim v0.19.0; the Claude version was tested on v0.22.1).
+* Formulas (`MathTex`) need LaTeX with the `preview` and `babel-english` packages plus `dvisvgm`; with TinyTeX: `tlmgr install preview babel-english dvisvgm`.
+* For Chinese lecture text, a CJK font (e.g. Noto Sans CJK SC) must be installed.
+
+**Install**: symlink `claude/` into Claude Code's skills folder.
+
+```bash
+git clone https://github.com/julyanghar/Code2Video.git
+ln -s "$(pwd)/Code2Video/claude" ~/.claude/skills/code2video-claude
+```
+
+**Use**: in Claude Code, type `/code2video-claude Linear transformations and matrices`, or just ask for "an educational video on linear transformations and matrices". Claude Code follows [SKILL.md](claude/SKILL.md) step by step and hands the steps that need no model (printing prompts, rendering, frame sampling, merging) to [c2v.py](claude/c2v.py). Each topic's outputs go to `src/CASES/claude/<idx>-<name>/`: outline.json, storyboard.json, per-section code, critic feedback for each round, and the final video. The final video is 480p15 by default (same as the original); a 1080p version can be rendered as well.
+
+For example, "Linear transformations and matrices" with Chinese lecture text produced 7 sections and a 164-second video; rendering the 7 sections in parallel took about 12 s at 480p and about 39 s at 1080p.
+
+**Differences from the original**
+
+* The critic sees sampled frames, not the whole video, so a problem that appears only between two sampled frames can be missed.
+* In the original, the only critic suggestion applied automatically is "move this line's object to a new grid position"; the Claude version applies every suggestion.
+* The paper's evaluation (`src/eval_TQ.py`, `src/eval_AES.py`) is not included and still needs VLM APIs.
 
 
 ---
