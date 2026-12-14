@@ -189,7 +189,7 @@ git clone https://github.com/julyanghar/Code2Video.git
 ln -s "$(pwd)/Code2Video/claude" ~/.claude/skills/code2video-claude
 ```
 
-**使用**：在 Claude Code 里输入 `/code2video-claude Linear transformations and matrices`，或者直接说"做一个线性变换与矩阵的教学视频"。Claude Code 会按 [SKILL.md](claude/SKILL.md) 的流程一步步做，不需要大模型的步骤（打印 prompt、渲染、抽帧、拼接）交给 [c2v.py](claude/c2v.py)。每个主题的产物放在 `src/CASES/claude/<序号>-<英文名>/`，包括 outline.json、storyboard.json、每节代码、每轮 Critic 反馈和成片。成片默认 480p15（与原版相同），也可以另外渲染 1080p。
+**使用**：在 Claude Code 里输入 `/code2video-claude Linear transformations and matrices`，或者直接说"做一个线性变换与矩阵的教学视频"。也可以指定一份素材文档，比如"按 notes/paper.md 做一个视频"：Claude Code 会用 `init --source` 记下它，大纲和分镜按素材的内容来写，事实和数字只取自素材。Claude Code 会按 [SKILL.md](claude/SKILL.md) 的流程一步步做，不需要大模型的步骤（打印 prompt、渲染、抽帧、拼接）交给 [c2v.py](claude/c2v.py)。每个主题的产物放在 `src/CASES/claude/<序号>-<英文名>/`，包括 outline.json、storyboard.json、每节代码、每轮 Critic 反馈和成片。成片默认 480p15（与原版相同），也可以另外渲染 1080p。
 
 例如 "Linear transformations and matrices" 配中文讲解，生成了 7 节，成片 164 秒；7 节并行渲染，480p 约 12 秒，1080p 约 39 秒。
 

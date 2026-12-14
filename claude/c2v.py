@@ -62,6 +62,15 @@ def reference_image(meta):
     return REPO / "assets" / "reference" / name if name else None
 
 
+def source_note(sources):
+    files = "\n".join(f"  {s}" for s in sources)
+    return (
+        f"\n素材文档（先用 Read 读完再作答）：\n{files}\n"
+        "大纲、分镜和讲解行按素材的内容和结构来写：事实和数字只取自素材；"
+        "素材里标为推算或推断的，视频里也要标出来；素材没有的不要补。"
+    )
+
+
 def storyboard_sections(case):
     path = case / "storyboard_with_assets.json"
     if not path.exists():
@@ -114,9 +123,13 @@ def cmd_init(a):
     safe = a.name or topic_to_safe_name(a.topic)
     if not safe:
         sys.exit("主题里没有能当文件名的英文字符，请用 --name 给一个英文名，比如 --name Pythagorean_theorem")
+    sources = [str(Path(s).resolve()) for s in a.source or []]
+    missing = [s for s in sources if not Path(s).is_file()]
+    if missing:
+        sys.exit(f"素材文档不存在：{missing}")
     case = Path(a.cases).resolve() / f"{a.idx}-{safe}"
     case.mkdir(parents=True, exist_ok=True)
-    meta = {"topic": a.topic, "safe_name": safe, "idx": a.idx, "duration_min": a.duration}
+    meta = {"topic": a.topic, "safe_name": safe, "idx": a.idx, "duration_min": a.duration, "sources": sources}
     write_json(case / "meta.json", meta)
     write_teaching_scene(case)
     print(f"CASE={case}")
@@ -124,6 +137,8 @@ def cmd_init(a):
     if ref:
         print(f"参考图：{ref}（下面的 prompt 说提供了参考图，先用 Read 看它）")
     print(get_prompt1_outline(knowledge_point=a.topic, duration=a.duration, reference_image_path=ref))
+    if sources:
+        print(source_note(sources))
     print(f"\n→ 按上面的要求作答，把 JSON 写到 {case / 'outline.json'}")
 
 
@@ -131,6 +146,8 @@ def cmd_status(a):
     case = Path(a.case).resolve()
     meta = load_json(case / "meta.json")
     print(f"主题：{meta['topic']}  目录：{case}")
+    for s in meta.get("sources", []):
+        print(f"素材文档：{s}")
     for name in ("outline.json", "storyboard.json", "storyboard_with_assets.json"):
         print(f"{name}: {'有' if (case / name).exists() else '无'}")
     if not (case / "storyboard.json").exists():
@@ -151,7 +168,10 @@ def cmd_storyboard(a):
     outline_text = json.dumps(
         {k: outline[k] for k in ("topic", "target_audience", "sections")}, ensure_ascii=False, indent=2
     )
-    print(get_prompt2_storyboard(outline=outline_text, reference_image_path=reference_image(load_json(case / "meta.json"))))
+    meta = load_json(case / "meta.json")
+    print(get_prompt2_storyboard(outline=outline_text, reference_image_path=reference_image(meta)))
+    if meta.get("sources"):
+        print(source_note(meta["sources"]))
     print(f"\n→ 把 JSON 写到 {case / 'storyboard.json'}")
 
 
@@ -370,6 +390,7 @@ def main():
     s.add_argument("--name", help="目录名用的英文名；主题不是英文时必须给")
     s.add_argument("--idx", type=int, default=0)
     s.add_argument("--duration", type=int, default=5, help="视频总时长（分钟），原版固定为 5")
+    s.add_argument("--source", action="append", help="素材文档（文章、笔记等）的路径，可重复给多个；不给就只按主题做")
     s.add_argument("--cases", default=str(DEFAULT_CASES))
     s.set_defaults(func=cmd_init)
 

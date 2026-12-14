@@ -25,7 +25,7 @@ C2V="<本 skill 的 Base directory>/c2v.py"
 
 一个主题一个目录，默认在仓库的 `src/CASES/claude/<idx>-<英文名>/`（`CASES/` 已被 .gitignore 忽略）。中间产物全部落盘；上下文被压缩后，先跑 `$PY $C2V status $CASE` 看做到哪一步，再接着做。
 
-1. **大纲**：`$PY $C2V init "<主题>" [--name 英文名] [--duration 分钟]`，打印 `CASE=...` 和原版大纲 prompt。按 prompt 作答，把 JSON 写到 `$CASE/outline.json`。主题不是英文时必须给 `--name`；`--duration` 默认 5，与原版相同。
+1. **大纲**：`$PY $C2V init "<主题>" [--name 英文名] [--duration 分钟] [--source 素材文档]`，打印 `CASE=...` 和原版大纲 prompt。按 prompt 作答，把 JSON 写到 `$CASE/outline.json`。主题不是英文时必须给 `--name`；`--duration` 默认 5，与原版相同。用户给了文章、笔记等素材时加 `--source`（可重复，给多个文件）：init 和 storyboard 会在 prompt 后面打印素材路径和使用要求，素材路径记在 `meta.json` 里，`status` 也会显示。
 2. **分镜**：`$PY $C2V storyboard $CASE`，把 JSON 写到 `$CASE/storyboard.json`。
 3. **图标（可选；原版单主题脚本默认开启）**：`$PY $C2V assets $CASE` 打印挑关键词的 prompt。需要图标就运行 `$PY $C2V icons $CASE 词1 词2 …`（从 Iconify 下载，不要 key），它会打印放置图标的 prompt；按要求在第一节和最后一节的 animations 里加上 `[Asset: 路径]`，整份分镜另存为 `$CASE/storyboard_with_assets.json`。不需要图标就跳过这一步。
 4. **每节代码**：`$PY $C2V code $CASE section_k` 打印这一节的代码 prompt；把代码写到 `$CASE/section_k.py`，再运行 `$PY $C2V render $CASE section_k`。报错按下面"修错"处理。也可以几节都写完后用 `$PY $C2V render $CASE all` 并行渲染。
@@ -37,6 +37,7 @@ C2V="<本 skill 的 Base directory>/c2v.py"
 
 打印出的 prompt 就是原版发给模型的原文，照它的要求和输出格式作答。此外守下面几条 Claude 版的约定：
 
+- **素材**：有素材文档时先用 Read 读完。事实和数字只取自素材；素材里标为推算或推断的，视频里也要标出来；素材没有的不要补。素材里和讲解无关的部分（如项目内部讨论）可以不放，汇报时写明略了哪些。
 - **语言**：标题和讲解行用用户的语言。写中文时每行不超过 20 个汉字（对应原 prompt "每行不超过 10 个词"）。JSON 键名、section id、变量名保持英文。
 - **基类**：节文件开头两行固定为 `from manim import *` 和 `from teaching_scene import TeachingScene`，不要在节文件里再定义 TeachingScene。原版是生成代码后再用 `replace_base_class` 换回标准基类，效果相同。`teaching_scene.py` 由 c2v.py 在每次渲染前按 [base_class.py](../prompts/base_class.py) 重写，不要改它。
 - **定位**：整体摆放只用 `place_at_grid` / `place_in_area`（原 prompt 的要求）。依附在某个对象上的东西可以相对它定位：标签用 `next_to`，坐标平面里的向量用 `plane.c2p` 求端点。
